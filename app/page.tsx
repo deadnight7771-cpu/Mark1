@@ -240,7 +240,8 @@ export default function Home() {
         setTranscriptData(data.data);
       }
     } catch (error) {
-      setResult({ success: false, error: `Error: ${error}` });
+      const errorMessage = error instanceof Error ? error.message : typeof error === 'object' ? JSON.stringify(error) : String(error);
+      setResult({ success: false, error: `Error: ${errorMessage}` });
     } finally {
       setLoading(false);
     }

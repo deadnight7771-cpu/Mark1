@@ -67,9 +67,15 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Roadmap generation failed. Please try again.';
+    const isTranscriptError = message.includes('No transcript') || message.includes('transcript is disabled');
+    
     return NextResponse.json(
-      { success: false, error: message },
-      { status: 500 }
+      { 
+        success: false, 
+        error: message,
+        hint: isTranscriptError ? 'Please try a video with captions/subtitles enabled.' : undefined
+      },
+      { status: isTranscriptError ? 200 : 500 }
     );
   }
 }

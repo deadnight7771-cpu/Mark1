@@ -41,20 +41,26 @@ export async function getTranscript(videoUrl: string): Promise<string> {
 
     // Try fetching with different languages
     let transcript = '';
-    try {
-      const transcriptData = await YoutubeTranscript.fetchTranscript(videoId, {
-        lang: 'en',
-      });
-      transcript = transcriptData.map((item: any) => item.text).join(' ');
-    } catch (e) {
+    const languagesToTry = ['en', 'hi', 'fr', 'es', 'de', 'ja', 'zh', ''];
+
+    for (const lang of languagesToTry) {
+      if (transcript) break;
       try {
-        const transcriptData = await YoutubeTranscript.fetchTranscript(videoId, {
-          lang: 'hi',
-        });
-        transcript = transcriptData.map((item: any) => item.text).join(' ');
-      } catch (e2) {
-        const transcriptData = await YoutubeTranscript.fetchTranscript(videoId);
-        transcript = transcriptData.map((item: any) => item.text).join(' ');
+        const fetchOptions = lang ? { lang } : {};
+        const transcriptData = await Promise.race([
+          YoutubeTranscript.fetchTranscript(videoId, fetchOptions),
+          new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Request timeout')), 10000)
+          )
+        ]) as any[];
+        
+        if (transcriptData && transcriptData.length > 0) {
+          transcript = transcriptData.map((item: any) => item.text).join(' ');
+          break;
+        }
+      } catch (e) {
+        // Try next language
+        continue;
       }
     }
 
@@ -133,22 +139,27 @@ export async function getTimestampedTranscript(videoUrl: string): Promise<Timest
 
     let transcriptData: any[] = [];
     let language = 'en';
+    const languagesToTry = ['en', 'hi', 'fr', 'es', 'de', 'ja', 'zh', ''];
 
     // Try fetching with different languages
-    try {
-      transcriptData = await YoutubeTranscript.fetchTranscript(videoId, {
-        lang: 'en',
-      });
-      language = 'en';
-    } catch (e) {
+    for (const lang of languagesToTry) {
+      if (transcriptData && transcriptData.length > 0) break;
       try {
-        transcriptData = await YoutubeTranscript.fetchTranscript(videoId, {
-          lang: 'hi',
-        });
-        language = 'hi';
-      } catch (e2) {
-        transcriptData = await YoutubeTranscript.fetchTranscript(videoId);
-        language = 'auto';
+        const fetchOptions = lang ? { lang } : {};
+        transcriptData = await Promise.race([
+          YoutubeTranscript.fetchTranscript(videoId, fetchOptions),
+          new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Request timeout')), 10000)
+          )
+        ]) as any[];
+        
+        if (transcriptData && transcriptData.length > 0) {
+          language = lang || 'auto';
+          break;
+        }
+      } catch (e) {
+        // Try next language
+        continue;
       }
     }
 

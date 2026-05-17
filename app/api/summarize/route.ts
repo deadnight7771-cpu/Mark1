@@ -40,13 +40,20 @@ export async function POST(request: NextRequest) {
       timestampedData = await getTimestampedTranscript(videoUrl);
     } catch (tError: any) {
       // If transcript is missing or cannot be fetched, return a friendly message instead of 500
+      const errorMsg = tError instanceof Error ? tError.message : String(tError);
+      console.error('[Summarize API] Transcript fetch failed:', errorMsg);
+      
       const userMessage =
-        (tError && typeof tError.message === 'string' && tError.message.includes('No transcript'))
-          ? tError.message
+        (typeof errorMsg === 'string' && (errorMsg.includes('No transcript') || errorMsg.includes('transcript is disabled')))
+          ? errorMsg
           : 'No transcript available for this video. Please ensure captions/subtitles are enabled.';
 
       return NextResponse.json(
-        { success: false, error: userMessage, hint: 'Try a video with captions (auto-generated or uploaded) or upload subtitles.' },
+        { 
+          success: false, 
+          error: userMessage,
+          hint: 'Try a video with captions (auto-generated or uploaded) enabled.' 
+        },
         { status: 200 }
       );
     }
